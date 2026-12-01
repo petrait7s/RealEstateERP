@@ -11,7 +11,7 @@ import { useToast } from '../lib/toast'
 import { useFmt } from '../lib/format'
 import { Page, PageHeader, PageBody, Card, EmptyState, Skeleton } from '../components/ui'
 
-export const UNIT_COLORS: Record<string, string> = { available: '#2f8f4e', hold: '#d08a00', booked: '#2b6cb0', sold: '#5a3e9a', landowner: '#8a6a3b', blocked: '#7a7f86' }
+export const UNIT_COLORS: Record<string, string> = { available: '#2e8b57', hold: '#C6A15B', booked: '#075B62', sold: '#252525', landowner: '#8a6d36', blocked: '#9aa0a6' }
 
 const useStyles = makeStyles({
   cell: { width: '92px', height: '54px', borderRadius: '6px', color: 'white', padding: '4px 6px', fontSize: '11px', cursor: 'pointer', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', transition: 'transform 100ms, box-shadow 100ms', ':hover': { transform: 'scale(1.04)', boxShadow: tokens.shadow8 } }

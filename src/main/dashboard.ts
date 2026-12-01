@@ -57,23 +57,56 @@ async function payables(q: any, ctx: Ctx): Promise<number> {
   return b.reduce((s, x) => s + Number(x.payable) - Number(x.paid_amount || 0), 0) + r.reduce((s, x) => s + Number(x.net_payable) - Number(x.paid_amount || 0), 0)
 }
 
-async function alerts(q: any, ctx: Ctx) {
+async function alerts(q: any, ctx: Ctx, bn = false) {
   const out: DashboardData['alerts'] = []
   const today = todayISO()
   const pend = (await base(q, ctx, 'approval_requests').select((eb: any) => eb.fn.countAll().as('n')).where('status', '=', 'pending').executeTakeFirst()) as Row
-  if (Number(pend?.n)) out.push({ level: 'warn', text: `${pend.n} document(s) waiting for approval`, entity: 'approval_requests' })
+  if (Number(pend?.n)) out.push({ level: 'warn', text: bn ? `${pend.n}টি ডকুমেন্ট অনুমোদনের অপেক্ষায়` : `${pend.n} document(s) waiting for approval`, entity: 'approval_requests' })
   const permits = (await base(q, ctx, 'permits').select(['id', 'permit_type', 'expiry_date']).where('expiry_date', 'is not', null).where('expiry_date', '<=', addDays(today, 30)).where('status', '<>', 'expired').execute()) as Row[]
-  for (const p of permits.slice(0, 3)) out.push({ level: p.expiry_date < today ? 'bad' : 'warn', text: `Permit ${p.permit_type} ${p.expiry_date < today ? 'expired' : 'expires'} on ${p.expiry_date}`, entity: 'permits', id: p.id })
+  for (const p of permits.slice(0, 3)) out.push({ level: p.expiry_date < today ? 'bad' : 'warn', text: bn ? `পারমিট ${p.permit_type}-এর মেয়াদ ${p.expiry_date < today ? 'শেষ হয়েছে' : 'শেষ হবে'} ${p.expiry_date}` : `Permit ${p.permit_type} ${p.expiry_date < today ? 'expired' : 'expires'} on ${p.expiry_date}`, entity: 'permits', id: p.id })
   const chq = (await base(q, ctx, 'cheques').select((eb: any) => eb.fn.countAll().as('n')).where('status', 'in', ['in_hand', 'deposited']).where('cheque_date', '<=', today).executeTakeFirst()) as Row
-  if (Number(chq?.n)) out.push({ level: 'info', text: `${chq.n} cheque(s) due for deposit/clearing`, entity: 'cheques' })
+  if (Number(chq?.n)) out.push({ level: 'info', text: bn ? `${chq.n}টি চেক জমা/ক্লিয়ারের অপেক্ষায়` : `${chq.n} cheque(s) due for deposit/clearing`, entity: 'cheques' })
   const delayed = (await base(q, ctx, 'milestones').select(['id', 'name', 'planned_end']).where('status', '<>', 'completed').where('planned_end', '<', today).execute()) as Row[]
-  for (const m of delayed.slice(0, 3)) out.push({ level: 'warn', text: `Milestone delayed: ${m.name} (planned ${m.planned_end})`, entity: 'milestones', id: m.id })
+  for (const m of delayed.slice(0, 3)) out.push({ level: 'warn', text: bn ? `বিলম্বিত মাইলস্টোন: ${m.name} (পরিকল্পিত ${m.planned_end})` : `Milestone delayed: ${m.name} (planned ${m.planned_end})`, entity: 'milestones', id: m.id })
   const snags = (await base(q, ctx, 'snags').select((eb: any) => eb.fn.countAll().as('n')).where('status', 'in', ['open', 'in_progress']).where('severity', 'in', ['high', 'critical']).executeTakeFirst()) as Row
-  if (Number(snags?.n)) out.push({ level: 'bad', text: `${snags.n} high-severity snag(s) open`, entity: 'snags' })
+  if (Number(snags?.n)) out.push({ level: 'bad', text: bn ? `${snags.n}টি গুরুতর ত্রুটি খোলা আছে` : `${snags.n} high-severity snag(s) open`, entity: 'snags' })
   return out
 }
 
-export async function dashboard(ctx: Ctx, kind: string, projectId?: string): Promise<DashboardData> {
+async function agenda(q: any, ctx: Ctx): Promise<NonNullable<DashboardData['agenda']>> {
+  const today = todayISO()
+  const week = addDays(today, 7)
+  const inst = (await base(q, ctx, 'installments', 'i').innerJoin('bookings as b', 'b.id', 'i.booking_id').select(['i.due_date', 'i.amount', 'i.paid', 'i.waived']).where('b.status', '=', 'active').where('b.deleted_at', 'is', null).where('i.status', 'in', ['due', 'partial']).where('i.due_date', '>=', today).where('i.due_date', '<=', week).execute()) as Row[]
+  const dueWeek = inst.reduce((s, i) => s + Number(i.amount) - Number(i.paid || 0) - Number(i.waived || 0), 0)
+  const cnt = async (t: string, f: (qb: any) => any) => Number(((await f(base(q, ctx, t)).select((eb: any) => eb.fn.countAll().as('n')).executeTakeFirst()) as Row)?.n ?? 0)
+  const fu = await cnt('leads', (qb) => qb.where('next_followup', '<=', today).where('stage', 'not in', ['booked', 'lost']))
+  const appr = await cnt('approval_requests', (qb) => qb.where('status', '=', 'pending'))
+  const chq = await cnt('cheques', (qb) => qb.where('status', 'in', ['in_hand', 'deposited']).where('cheque_date', '<=', today))
+  const drafts = await cnt('receipts', (qb) => qb.where('status', '=', 'draft'))
+  const snags = await cnt('snags', (qb) => qb.where('status', 'in', ['open', 'in_progress']).where('due_date', '<', today))
+  const bills = (await base(q, ctx, 'purchase_bills').select(['payable', 'paid_amount']).where('status', 'in', ['posted', 'partially_paid']).where('due_date', '<=', week).execute()) as Row[]
+  return [
+    { id: 'due7', label: ['Collections due in 7 days', '৭ দিনে প্রাপ্য কিস্তি'], count: inst.length, amount: dueWeek, tone: 'warn', drill: { kind: 'report', target: 'installment_due_list', params: { from: today, to: week } } },
+    { id: 'followups', label: ['Lead follow-ups due', 'ফলো-আপ বাকি'], count: fu, tone: fu ? 'warn' : 'good', drill: { kind: 'report', target: 'followup_due' } },
+    { id: 'approvals', label: ['Waiting for approval', 'অনুমোদনের অপেক্ষায়'], count: appr, tone: appr ? 'bad' : 'good', drill: { kind: 'page', target: 'approvals' } },
+    { id: 'cheques', label: ['Cheques to deposit / clear', 'জমা/ক্লিয়ারের চেক'], count: chq, tone: chq ? 'warn' : 'good', drill: { kind: 'report', target: 'pdc_register' } },
+    { id: 'drafts', label: ['Unposted money receipts', 'পোস্ট না করা রিসিপ্ট'], count: drafts, tone: drafts ? 'warn' : 'good', drill: { kind: 'entity', target: 'receipts', params: { filters: [{ field: 'status', op: 'eq', value: 'draft' }] } } },
+    { id: 'bills', label: ['Vendor bills due in 7 days', '৭ দিনে প্রদেয় বিল'], count: bills.length, amount: bills.reduce((s, b) => s + Number(b.payable) - Number(b.paid_amount || 0), 0), tone: bills.length ? 'warn' : 'good', drill: { kind: 'report', target: 'payable_ageing' } },
+    { id: 'snags', label: ['Overdue snags', 'মেয়াদোত্তীর্ণ ত্রুটি'], count: snags, tone: snags ? 'bad' : 'good', drill: { kind: 'entity', target: 'snags' } }
+  ]
+}
+
+export async function dashboard(ctx: Ctx, kind: string, projectId?: string, lang: 'en' | 'bn' = 'en'): Promise<DashboardData> {
+  const r = await dashboardInner(ctx, kind, projectId, lang === 'bn')
+  try {
+    r.agenda = await agenda(db().db, ctx)
+  } catch {
+    r.agenda = []
+  }
+  return r
+}
+
+async function dashboardInner(ctx: Ctx, kind: string, projectId: string | undefined, bn: boolean): Promise<DashboardData> {
   const q = db().db
   const today = todayISO()
   const monthStart = today.slice(0, 8) + '01'
@@ -112,12 +145,12 @@ export async function dashboard(ctx: Ctx, kind: string, projectId?: string): Pro
     const overdueList = [...byBooking.values()].sort((a, b) => b.overdue - a.overdue).slice(0, 8)
     const kpis: DashboardData['kpis'] = [
       { id: 'cash', title: ['Cash & bank', 'নগদ ও ব্যাংক'], value: cash, format: 'money', tone: cash >= 0 ? 'good' : 'bad', drill: { kind: 'report', target: 'bank_position' } },
-      { id: 'collections', title: ['Collections this month', 'এ মাসের কালেকশন'], value: thisMonth.collections, format: 'money', sub: target ? `Target ${Math.round((thisMonth.collections * 100) / target)}%` : undefined, tone: 'neutral', drill: { kind: 'report', target: 'collection_report', params: { from: monthStart, to: today } } },
+      { id: 'collections', title: ['Collections this month', 'এ মাসের কালেকশন'], value: thisMonth.collections, format: 'money', sub: target ? `${bn ? 'লক্ষ্যমাত্রার' : 'Target'} ${Math.round((thisMonth.collections * 100) / target)}%` : undefined, tone: 'neutral', drill: { kind: 'report', target: 'collection_report', params: { from: monthStart, to: today } } },
       { id: 'sales', title: ['Sales this month', 'এ মাসের বিক্রয়'], value: thisMonth.sales, format: 'money', drill: { kind: 'report', target: 'sales_velocity' } },
       { id: 'overdue', title: ['Overdue dues', 'মেয়াদোত্তীর্ণ বকেয়া'], value: d.overdue, format: 'money', tone: d.overdue > 0 ? 'bad' : 'good', drill: { kind: 'report', target: 'receivable_ageing' } },
       { id: 'due_soon', title: ['Due in next 30 days', 'আগামী ৩০ দিনে প্রদেয়'], value: d.dueSoon, format: 'money', tone: 'warn', drill: { kind: 'report', target: 'installment_due_list' } },
       { id: 'receivable', title: ['Total receivable from sales', 'বিক্রয় থেকে মোট পাওনা'], value: d.receivable, format: 'money', drill: { kind: 'report', target: 'dues_overdue' } },
-      { id: 'unsold', title: ['Unsold inventory', 'অবিক্রীত ইনভেন্টরি'], value: unsold.reduce((s, u) => s + Number(u.total_price || 0), 0), format: 'money', sub: `${unsold.length} units`, drill: { kind: 'report', target: 'unsold_inventory' } },
+      { id: 'unsold', title: ['Unsold inventory', 'অবিক্রীত ইনভেন্টরি'], value: unsold.reduce((s, u) => s + Number(u.total_price || 0), 0), format: 'money', sub: bn ? `${unsold.length}টি ইউনিট` : `${unsold.length} units`, drill: { kind: 'report', target: 'unsold_inventory' } },
       { id: 'payables', title: ['Payables', 'দেনা'], value: pay, format: 'money', tone: 'warn', drill: { kind: 'report', target: 'payable_ageing' } }
     ]
     const charts: DashboardData['charts'] = [
@@ -146,7 +179,7 @@ export async function dashboard(ctx: Ctx, kind: string, projectId?: string): Pro
       const recent = (await db().paginate(base(q, ctx, 'vouchers').select(['id', 'code', 'date', 'narration', 'total']).where('status', '=', 'posted').orderBy('created_at', 'desc'), 10, 0).execute()) as Row[]
       lists.splice(1, 1, { id: 'vouchers', title: ['Recent vouchers', 'সাম্প্রতিক ভাউচার'], rows: recent, columns: [{ key: 'code', label: 'Voucher' }, { key: 'date', label: 'Date', type: 'date' }, { key: 'narration', label: 'Narration' }, { key: 'total', label: 'Amount', type: 'money' }], drill: { entity: 'vouchers', idField: 'id' } })
     }
-    return { kpis, charts, lists, alerts: await alerts(q, ctx) }
+    return { kpis, charts, lists, alerts: await alerts(q, ctx, bn) }
   }
   if (kind === 'site') {
     const since = addDays(today, -30)
@@ -173,7 +206,7 @@ export async function dashboard(ctx: Ctx, kind: string, projectId?: string): Pro
         { id: 'milestones', title: ['Upcoming milestones', 'আসন্ন মাইলস্টোন'], rows: ms.slice(0, 8), columns: [{ key: 'name', label: 'Milestone' }, { key: 'planned_end', label: 'Due', type: 'date' }, { key: 'progress_pct', label: 'Progress', type: 'percent' }], drill: { entity: 'milestones', idField: 'id' } },
         { id: 'snags', title: ['Open snags', 'খোলা ত্রুটি'], rows: snags.slice(0, 8), columns: [{ key: 'description', label: 'Snag' }, { key: 'severity', label: 'Severity' }, { key: 'raised_date', label: 'Raised', type: 'date' }], drill: { entity: 'snags', idField: 'id' } }
       ],
-      alerts: await alerts(q, ctx)
+      alerts: await alerts(q, ctx, bn)
     }
   }
   // store
@@ -196,6 +229,6 @@ export async function dashboard(ctx: Ctx, kind: string, projectId?: string): Pro
       { id: 'low', title: ['Low stock', 'কম স্টক'], rows: low.map((m) => ({ id: m.id, name: m.name, balance: Number(m.qi) - Number(m.qo), reorder: m.reorder_level, uom: m.uom })), columns: [{ key: 'name', label: 'Item' }, { key: 'balance', label: 'Balance', type: 'number' }, { key: 'reorder', label: 'Reorder at', type: 'number' }, { key: 'uom', label: 'Unit' }], drill: { entity: 'items', idField: 'id' } },
       { id: 'pos', title: ['Pending POs', 'অপেক্ষমাণ PO'], rows: pendingPo.slice(0, 10), columns: [{ key: 'code', label: 'PO' }, { key: 'delivery_date', label: 'Delivery', type: 'date' }, { key: 'total', label: 'Value', type: 'money' }], drill: { entity: 'purchase_orders', idField: 'id' } }
     ],
-    alerts: await alerts(q, ctx)
+    alerts: await alerts(q, ctx, bn)
   }
 }

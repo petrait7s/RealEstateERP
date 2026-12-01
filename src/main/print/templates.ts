@@ -33,16 +33,17 @@ function fonts(): string {
     const p = join(dir, n)
     return existsSync(p) ? readFileSync(p).toString('base64') : ''
   }
-  const faces: [string, string, string][] = [
-    ['noto-sans-bengali-bengali-400-normal.woff2', '400', 'U+0951-0952,U+0964-0965,U+0980-09FE,U+1CD0,U+1CD2,U+1CD5-1CD6,U+1CD8,U+1CE1,U+1CEA,U+1CED,U+1CF2,U+1CF5-1CF7,U+200C-200D,U+20B9,U+25CC,U+A8F1'],
-    ['noto-sans-bengali-bengali-700-normal.woff2', '700', 'U+0951-0952,U+0964-0965,U+0980-09FE,U+1CD0,U+1CD2,U+1CD5-1CD6,U+1CD8,U+1CE1,U+1CEA,U+1CED,U+1CF2,U+1CF5-1CF7,U+200C-200D,U+20B9,U+25CC,U+A8F1'],
-    ['noto-sans-bengali-latin-400-normal.woff2', '400', 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD,U+09F3'],
-    ['noto-sans-bengali-latin-700-normal.woff2', '700', 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD,U+09F3']
+  const BN = 'U+0951-0952,U+0964-0965,U+0980-09FE,U+1CD0,U+1CD2,U+1CD5-1CD6,U+1CD8,U+1CE1,U+1CEA,U+1CED,U+1CF2,U+1CF5-1CF7,U+200C-200D,U+20B9,U+25CC,U+A8F1'
+  const faces: [string, string, string, string][] = [
+    ['Montserrat', 'montserrat-latin-400-normal.woff2', '400', 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+2215,U+09F3'],
+    ['Montserrat', 'montserrat-latin-600-normal.woff2', '600', 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+2215,U+09F3'],
+    ['Montserrat', 'montserrat-latin-700-normal.woff2', '700', 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+2215,U+09F3'],
+    ['Tiro Bangla', 'tiro-bangla-bengali-400-normal.woff2', '400', BN]
   ]
   fontCss = faces
-    .map(([file, w, range]) => {
+    .map(([family, file, w, range]) => {
       const b = f(file)
-      return b ? `@font-face{font-family:'EOS Bangla';font-style:normal;font-weight:${w};src:url(data:font/woff2;base64,${b}) format('woff2');unicode-range:${range}}` : ''
+      return b ? `@font-face{font-family:'${family}';font-style:normal;font-weight:${w};src:url(data:font/woff2;base64,${b}) format('woff2');unicode-range:${range}}` : ''
     })
     .join('\n')
   return fontCss
@@ -50,26 +51,26 @@ function fonts(): string {
 
 const CSS = `
 *{box-sizing:border-box}
-body{font-family:'Segoe UI','EOS Bangla','Noto Sans Bengali',Arial,sans-serif;font-size:11.5px;color:#1b1b1f;margin:0;padding:0;line-height:1.45}
+body{font-family:'Montserrat','Tiro Bangla',Arial,sans-serif;font-size:11px;color:#252525;margin:0;padding:0;line-height:1.45}
 .page{padding:14mm 14mm 18mm;max-width:210mm;margin:0 auto}
-.lh{display:flex;align-items:center;gap:14px;border-bottom:2px solid #0f6c6c;padding-bottom:8px;margin-bottom:14px}
+.lh{display:flex;align-items:center;gap:14px;border-bottom:2px solid #075B62;padding-bottom:8px;margin-bottom:2px}.lh-gold{height:2px;background:linear-gradient(90deg,#C6A15B,rgba(198,161,91,0));margin-bottom:14px}
 .lh img{height:54px;max-width:140px;object-fit:contain}
-.lh .co{flex:1}.lh .co h1{margin:0;font-size:20px;color:#0f6c6c;letter-spacing:.2px}.lh .co .bn{font-size:13px;color:#335}
+.lh .co{flex:1}.lh .co h1{margin:0;font-size:19px;color:#075B62;letter-spacing:.3px;font-weight:700}.lh .co .bn{font-size:13px;color:#335}
 .lh .meta{font-size:10px;color:#555;text-align:right;line-height:1.5}
-h2.title{text-align:center;font-size:16px;margin:4px 0 12px;letter-spacing:.5px;text-transform:uppercase}
+h2.title{text-align:center;font-size:15px;margin:4px 0 12px;letter-spacing:1.2px;text-transform:uppercase;color:#252525}
 h2.title small{display:block;font-size:12px;text-transform:none;color:#555;letter-spacing:0}
 table{border-collapse:collapse;width:100%}
 table.grid th,table.grid td{border:1px solid #c9ccd1;padding:4px 6px;vertical-align:top}
-table.grid th{background:#eef3f3;font-weight:600;text-align:left}
+table.grid th{background:#e9f1f1;color:#075B62;font-weight:600;text-align:left}
 table.kv td{padding:3px 6px;vertical-align:top}table.kv td.k{color:#555;width:32%}
 .r{text-align:right}.c{text-align:center}.b{font-weight:700}.muted{color:#666}.small{font-size:10px}
 .tnum{font-variant-numeric:tabular-nums}
-.box{border:1px solid #c9ccd1;border-radius:6px;padding:8px 10px;margin:8px 0}
-.amount{font-size:18px;font-weight:700;color:#0f6c6c}
+.box{border:1px solid #d9c9a6;border-left:3px solid #C6A15B;border-radius:6px;padding:8px 10px;margin:8px 0;background:#fffdf8}
+.amount{font-size:18px;font-weight:700;color:#075B62}
 .sign{display:flex;justify-content:space-between;margin-top:46px;gap:20px}.sign div{flex:1;text-align:center;border-top:1px solid #444;padding-top:4px;font-size:10.5px}
 .foot{position:fixed;bottom:6mm;left:14mm;right:14mm;font-size:9px;color:#777;display:flex;justify-content:space-between;border-top:1px solid #ddd;padding-top:3px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.stamp{display:inline-block;border:2px solid #0f6c6c;color:#0f6c6c;padding:2px 10px;border-radius:4px;font-weight:700;transform:rotate(-4deg)}
+.stamp{display:inline-block;border:2px solid #075B62;color:#075B62;padding:2px 10px;border-radius:4px;font-weight:700;transform:rotate(-4deg)}
 .void{color:#b3261e;border-color:#b3261e}
 tr.group td{background:#f6f7f8;font-weight:700}
 p{margin:6px 0}ol,ul{margin:4px 0;padding-left:20px}
@@ -115,11 +116,11 @@ function letterhead(pc: PrintCtx): string {
   const nm = pc.lang === 'bn' && c.name_bn ? c.name_bn : c.name
   const sub = pc.lang === 'bn' ? (c.name_bn ? c.name : '') : c.name_bn ?? ''
   return `<div class="lh">${logo}<div class="co"><h1>${esc(nm)}</h1>${sub ? `<div class="bn">${esc(sub)}</div>` : ''}<div class="small muted">${esc(pc.lang === 'bn' && c.address_bn ? c.address_bn : c.address ?? '')}</div></div>
-  <div class="meta">${c.phone ? esc(c.phone) + '<br>' : ''}${c.email ? esc(c.email) + '<br>' : ''}${c.bin ? 'BIN: ' + esc(c.bin) + '<br>' : ''}${c.tin ? 'TIN: ' + esc(c.tin) : ''}${c.rehab_no ? '<br>REHAB: ' + esc(c.rehab_no) : ''}</div></div>`
+  <div class="meta">${c.phone ? esc(c.phone) + '<br>' : ''}${c.email ? esc(c.email) + '<br>' : ''}${c.bin ? 'BIN: ' + esc(c.bin) + '<br>' : ''}${c.tin ? 'TIN: ' + esc(c.tin) : ''}${c.rehab_no ? '<br>REHAB: ' + esc(c.rehab_no) : ''}</div></div><div class="lh-gold"></div>`
 }
 
 export function wrap(pc: PrintCtx, title: string, body: string, opts: { landscape?: boolean; noLetterhead?: boolean } = {}): string {
-  const foot = `<div class="foot"><span>${esc(pc.company.letterhead_note || pc.settings['print.footer'] || '')}</span><span>${esc(L(pc, 'Printed', 'মুদ্রণ'))}: ${esc(formatDate(todayISO(), { bnDigits: pc.lang === 'bn' && !!pc.settings['format.bnDigits'] }))}</span></div>`
+  const foot = `<div class="foot"><span>${esc(pc.company.letterhead_note || pc.settings['print.footer'] || '')}</span><span>EstateOS · PETRA</span><span>${esc(L(pc, 'Printed', 'মুদ্রণ'))}: ${esc(formatDate(todayISO(), { bnDigits: pc.lang === 'bn' && !!pc.settings['format.bnDigits'] }))}</span></div>`
   return `<!doctype html><html lang="${pc.lang}"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${fonts()}${CSS}${opts.landscape ? '@page{size:A4 landscape}.page{max-width:297mm}' : '@page{size:A4}'}</style></head><body><div class="page">${opts.noLetterhead ? '' : letterhead(pc)}${body}</div>${foot}</body></html>`
 }
 

@@ -19,6 +19,9 @@ _Last updated: 2026-12-01_
 - **Packaging**: electron-builder (NSIS installer with EULA & shortcuts, uninstaller keeps data, portable .exe, AppImage, .deb), icons, auto-update (generic provider), GitHub Actions workflow, code-signing via secrets.
 - **Quality gates**: `npm run lint` (0 warnings), `npm run typecheck`, 21 unit tests, 7 integration tests (full flow, every report and print template, audit chain, encrypted backup, migration tool, demo removal), Playwright e2e smoke of the real app, packaged-app smoke test.
 
+## Brand & UX refresh (2026-12-01)
+PETRA brand palette, logo/app icon and developer credit, Montserrat + Tiro Bangla, redesigned login, dashboard "Today's work" queue, quick actions and global + New menu, menu filter and recent records, record summary strips, workflow-safe status fields, dark theme on charcoal, Bangla dashboard texts, branded prints. Details and backlog: `UX-AUDIT.md`.
+
 ## Remaining for go-live (customer specific)
 1. Name/logo: `src/shared/app-config.ts`, `electron-builder.yml`, `build/icon.*` (README §4).
 2. License keys: `npm run license:init`, rebuild, issue keys (README §5).

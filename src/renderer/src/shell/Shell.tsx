@@ -5,7 +5,8 @@ import {
 } from '@fluentui/react-components'
 import {
   Navigation20Regular, Search20Regular, Dismiss12Regular, Alert20Regular, Keyboard20Regular, SignOut20Regular, LockClosed20Regular, Globe20Regular,
-  WeatherMoon20Regular, WeatherSunny20Regular, Database20Regular, CloudSync20Regular, Key20Regular, Settings20Regular, ChevronRight16Regular, ChevronDown16Regular
+  WeatherMoon20Regular, WeatherSunny20Regular, Database20Regular, CloudSync20Regular, Key20Regular, Settings20Regular, ChevronRight16Regular, ChevronDown16Regular,
+  Add20Regular, Filter16Regular, History16Regular
 } from '@fluentui/react-icons'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -22,6 +23,9 @@ import { NotificationsPanel } from './NotificationsPanel'
 import { ShortcutsDialog } from './ShortcutsDialog'
 import { TabContent } from './routes'
 import { ErrorBoundary } from '../components/ErrorBoundary'
+import { DevelopedBy } from '../components/brand'
+import { ENTITY_MAP } from '@shared/schema'
+import { hasPerm } from '@shared/permissions'
 
 const useStyles = makeStyles({
   root: { height: '100%', display: 'flex', flexDirection: 'column' },
@@ -31,11 +35,11 @@ const useStyles = makeStyles({
   navScroll: { flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '6px 4px' },
   group: { display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 10px', fontSize: '12px', fontWeight: 600, color: tokens.colorNeutralForeground3, cursor: 'pointer', borderRadius: '4px', ':hover': { background: tokens.colorSubtleBackgroundHover }, textTransform: 'uppercase', letterSpacing: '0.4px' },
   item: { display: 'flex', alignItems: 'center', gap: '10px', padding: '0 10px', height: '30px', fontSize: '13px', borderRadius: '4px', cursor: 'pointer', color: tokens.colorNeutralForeground1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', position: 'relative', ':hover': { background: tokens.colorSubtleBackgroundHover } },
-  itemActive: { background: tokens.colorSubtleBackgroundSelected, fontWeight: 600, '::before': { content: '""', position: 'absolute', left: 0, top: '7px', bottom: '7px', width: '3px', borderRadius: '2px', background: tokens.colorBrandBackground } },
+  itemActive: { background: tokens.colorSubtleBackgroundSelected, color: tokens.colorBrandForeground1, fontWeight: 600, '::before': { content: '""', position: 'absolute', left: 0, top: '6px', bottom: '6px', width: '3px', borderRadius: '2px', background: 'var(--eos-gold)' } },
   content: { flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 },
   tabs: { display: 'flex', alignItems: 'flex-end', gap: '2px', padding: '6px 8px 0', background: tokens.colorNeutralBackground3, borderBottom: `1px solid ${tokens.colorNeutralStroke3}`, overflowX: 'auto', flexShrink: 0, minHeight: '38px' },
   tab: { display: 'flex', alignItems: 'center', gap: '6px', padding: '0 6px 0 12px', height: '32px', maxWidth: '220px', fontSize: '12.5px', borderRadius: '6px 6px 0 0', cursor: 'pointer', color: tokens.colorNeutralForeground2, whiteSpace: 'nowrap', ':hover': { background: tokens.colorSubtleBackgroundHover } },
-  tabActive: { background: tokens.colorNeutralBackground1, color: tokens.colorNeutralForeground1, boxShadow: `0 -1px 0 ${tokens.colorNeutralStroke2} inset`, fontWeight: 600 },
+  tabActive: { background: tokens.colorNeutralBackground1, color: tokens.colorNeutralForeground1, boxShadow: 'inset 0 2px 0 var(--eos-gold)', fontWeight: 600 },
   tabTitle: { overflow: 'hidden', textOverflow: 'ellipsis' },
   pane: { flex: 1, minHeight: 0, background: tokens.colorNeutralBackground1, position: 'relative' },
   status: { height: '26px', display: 'flex', alignItems: 'center', gap: '16px', padding: '0 12px', fontSize: '11.5px', background: tokens.colorNeutralBackground3, borderTop: `1px solid ${tokens.colorNeutralStroke3}`, color: tokens.colorNeutralForeground2, flexShrink: 0 },
@@ -59,6 +63,7 @@ export function Shell({ info, onSignOut, onLock }: { info: AppInfo | null; onSig
       return {}
     }
   })
+  const [navFilter, setNavFilter] = useState('')
   const [pwOpen, setPwOpen] = useState(!!session.mustChangePassword)
   const [pinOpen, setPinOpen] = useState(false)
   const [backupState, setBackupState] = useState('')
@@ -141,6 +146,20 @@ export function Shell({ info, onSignOut, onLock }: { info: AppInfo | null; onSig
                 {license.data.state === 'trial' ? `Trial · ${license.data.daysLeft}d` : license.data.state}
               </Badge>
             )}
+            <Menu>
+              <MenuTrigger disableButtonEnhancement>
+                <Button appearance="primary" size="small" icon={<Add20Regular />}>{t('common.new')}</Button>
+              </MenuTrigger>
+              <MenuPopover>
+                <MenuList>
+                  {QUICK.filter((q) => hasPerm(session.permissions, ENTITY_MAP[q.entity]?.module ?? 'sales', 'create')).map((q) => (
+                    <MenuItem key={q.key} icon={<Icon name={q.page ? 'DocumentSignature' : ENTITY_MAP[q.entity]?.icon} />} onClick={() => (q.page ? ui.openTab({ kind: 'page', page: q.page, title: lbl(q.label, ui.lang) }) : ui.openTab({ kind: 'record', entity: q.entity, title: lbl(q.label, ui.lang) }))}>
+                      {lbl(q.label, ui.lang)}
+                    </MenuItem>
+                  ))}
+                </MenuList>
+              </MenuPopover>
+            </Menu>
             <Tooltip content={t('nav.notifications')} relationship="label">
               <Button appearance="subtle" icon={<span style={{ position: 'relative', display: 'inline-flex' }}><Alert20Regular />{unread > 0 && <CounterBadge count={unread} size="small" color="danger" style={{ position: 'absolute', top: -6, right: -8 }} />}</span>} onClick={() => ui.setNotifications(true)} />
             </Tooltip>
@@ -193,13 +212,28 @@ export function Shell({ info, onSignOut, onLock }: { info: AppInfo | null; onSig
       </TitleBar>
       <div className={s.main}>
         <nav className={mergeClasses(s.nav, ui.navCollapsed && s.navCollapsed)} aria-label="Navigation">
-          <div style={{ padding: '6px 4px 0' }}>
+          <div style={{ padding: '6px 4px 0', display: 'flex', gap: 4, alignItems: 'center' }}>
             <Tooltip content={t('nav.collapse')} relationship="label">
               <Button appearance="subtle" icon={<Navigation20Regular />} onClick={ui.toggleNav} />
             </Tooltip>
+            {!ui.navCollapsed && <Input size="small" appearance="filled-darker" contentBefore={<Filter16Regular />} placeholder={ui.lang === 'bn' ? 'মেনু খুঁজুন…' : 'Filter menu…'} value={navFilter} onChange={(_, d) => setNavFilter(d.value)} style={{ flex: 1, minWidth: 0 }} />}
           </div>
           <div className={s.navScroll}>
-            {nav.map((g) => (
+            {!ui.navCollapsed && !navFilter && ui.recent.length > 0 && (
+              <div style={{ marginBottom: 4 }}>
+                <div className={s.group} onClick={() => setCollapsedGroups({ ...collapsedGroups, __recent: !collapsedGroups.__recent })}>
+                  {collapsedGroups.__recent ? <ChevronRight16Regular /> : <ChevronDown16Regular />}
+                  {ui.lang === 'bn' ? 'সাম্প্রতিক' : 'Recent'}
+                </div>
+                {!collapsedGroups.__recent && ui.recent.filter((r) => ENTITY_MAP[r.entity]).slice(0, 6).map((r) => (
+                  <div key={r.recordId} className={s.item} onClick={() => ui.openTab({ kind: 'record', entity: r.entity, recordId: r.recordId, title: r.title })} role="link" tabIndex={0} title={r.title}>
+                    <History16Regular />
+                    <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.title}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+            {nav.map((g) => ({ ...g, items: navFilter ? g.items.filter((it) => (lbl(it.label, 'en') + ' ' + lbl(it.label, 'bn')).toLowerCase().includes(navFilter.toLowerCase())) : g.items })).filter((g) => g.items.length).map((g) => (
               <div key={g.id} style={{ marginBottom: 4 }}>
                 {!ui.navCollapsed && (
                   <div className={s.group} onClick={() => setCollapsedGroups({ ...collapsedGroups, [g.id]: !collapsedGroups[g.id] })}>
@@ -207,7 +241,7 @@ export function Shell({ info, onSignOut, onLock }: { info: AppInfo | null; onSig
                     {lbl(g.label, ui.lang)}
                   </div>
                 )}
-                {(!collapsedGroups[g.id] || ui.navCollapsed) &&
+                {(!collapsedGroups[g.id] || ui.navCollapsed || navFilter) &&
                   g.items.map((it) => {
                     const badge = it.key === 'page:approvals' ? pending : it.key === 'page:notifications' ? unread : 0
                     const el = (
@@ -277,6 +311,7 @@ export function Shell({ info, onSignOut, onLock }: { info: AppInfo | null; onSig
         <span className={s.sitem}>{session.fullName} ({session.roleName})</span>
         <span className={s.sitem} style={{ cursor: 'pointer' }} onClick={() => ui.setLang(ui.lang === 'en' ? 'bn' : 'en')}>{ui.lang === 'en' ? 'EN' : 'বাং'}</span>
         <Caption1>v{info?.version}</Caption1>
+        <DevelopedBy size={10} />
       </div>
       <CommandPalette />
       <NotificationsPanel />
@@ -347,3 +382,15 @@ function PinDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
     </Dialog>
   )
 }
+
+const QUICK: { key: string; entity: string; label: [string, string]; page?: string }[] = [
+  { key: 'sale', entity: 'bookings', page: 'booking-wizard', label: ['New sale (booking)', 'নতুন বিক্রয় (বুকিং)'] },
+  { key: 'receipt', entity: 'receipts', label: ['Money receipt', 'মানি রিসিপ্ট'] },
+  { key: 'lead', entity: 'leads', label: ['Lead', 'লিড'] },
+  { key: 'customer', entity: 'customers', label: ['Customer', 'গ্রাহক'] },
+  { key: 'pr', entity: 'requisitions', label: ['Purchase requisition', 'ক্রয় চাহিদাপত্র'] },
+  { key: 'issue', entity: 'material_issues', label: ['Material issue', 'মালামাল ইস্যু'] },
+  { key: 'dpr', entity: 'dprs', label: ['Daily progress report', 'দৈনিক অগ্রগতি প্রতিবেদন'] },
+  { key: 'voucher', entity: 'vouchers', label: ['Voucher / expense', 'ভাউচার / খরচ'] },
+  { key: 'vp', entity: 'vendor_payments', label: ['Vendor payment', 'সরবরাহকারী পেমেন্ট'] }
+]

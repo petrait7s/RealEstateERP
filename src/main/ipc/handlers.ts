@@ -274,7 +274,7 @@ h('settings.set', async (p) => {
 })
 
 // ------------------------------------------------------------------ dashboards & sales helpers
-h('dashboard.get', async (p) => dashboard(requireCtx(), p.kind, p.projectId))
+h('dashboard.get', async (p) => dashboard(requireCtx(), p.kind, p.projectId, p.lang ?? 'en'))
 h('units.stack', async (p): Promise<StackData> => {
   const ctx = requireCtx()
   assertCan(ctx, 'sales', 'view')

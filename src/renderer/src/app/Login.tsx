@@ -1,22 +1,37 @@
 import { useState } from 'react'
 import { Button, Field, Input, makeStyles, tokens, Title2, Text, MessageBar, MessageBarBody, Dropdown, Option, Caption1 } from '@fluentui/react-components'
-import { Person20Regular, LockClosed20Regular, Globe20Regular } from '@fluentui/react-icons'
+import { Person20Regular, LockClosed20Regular, Globe20Regular, ShieldCheckmark16Regular, CloudOff16Regular, Translate16Regular } from '@fluentui/react-icons'
 import { useTranslation } from 'react-i18next'
 import type { AppInfo, SessionInfo } from '@shared/ipc'
 import { APP_CONFIG } from '@shared/app-config'
 import { api } from '../lib/api'
 import { useUi } from '../store/ui'
 import { TitleBar } from '../shell/TitleBar'
+import { Wordmark, DevelopedBy, PetraMark } from '../components/brand'
 
+const B = APP_CONFIG.brand
 const useStyles = makeStyles({
   root: { height: '100%', display: 'flex', flexDirection: 'column' },
-  body: { flex: 1, display: 'grid', gridTemplateColumns: '1.1fr 1fr', minHeight: 0 },
-  hero: { background: `radial-gradient(1200px 600px at 10% 10%, ${tokens.colorBrandBackground2}, transparent), linear-gradient(160deg, ${tokens.colorBrandBackground} 0%, ${tokens.colorBrandBackgroundPressed} 100%)`, color: 'white', padding: '56px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' },
-  heroTitle: { fontSize: '40px', fontWeight: 700, lineHeight: 1.1, letterSpacing: '-0.5px' },
-  heroSub: { fontSize: '16px', opacity: 0.9, maxWidth: '460px', marginTop: '16px', lineHeight: 1.5 },
+  body: { flex: 1, display: 'grid', gridTemplateColumns: 'minmax(420px, 1.15fr) minmax(380px, 1fr)', minHeight: 0 },
+  hero: {
+    position: 'relative',
+    overflow: 'hidden',
+    background: `radial-gradient(900px 520px at 85% 0%, rgba(198,161,91,0.22), transparent 60%), linear-gradient(155deg, ${B.teal} 0%, #04393d 55%, ${B.charcoal} 100%)`,
+    color: 'white',
+    padding: '56px 64px',
+    display: 'flex',
+    flexDirection: 'column',
+    justifyContent: 'space-between'
+  },
+  watermark: { position: 'absolute', right: '-80px', bottom: '-60px', opacity: 0.06, pointerEvents: 'none' },
+  eyebrow: { fontSize: '12px', letterSpacing: '3px', textTransform: 'uppercase', color: B.gold, fontWeight: 600 },
+  heroTitle: { fontSize: '44px', fontWeight: 700, lineHeight: 1.08, letterSpacing: '-1px', marginTop: '18px', maxWidth: '520px' },
+  heroSub: { fontSize: '15px', opacity: 0.85, maxWidth: '480px', marginTop: '18px', lineHeight: 1.6 },
+  rule: { width: '72px', height: '3px', background: B.gold, borderRadius: '2px', marginTop: '28px' },
+  pills: { display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '28px' },
+  pill: { display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 12px', borderRadius: '999px', fontSize: '12px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.14)' },
   formWrap: { display: 'grid', placeItems: 'center', padding: '32px', background: tokens.colorNeutralBackground1 },
-  form: { width: '360px', display: 'grid', gap: '16px' },
-  skyline: { display: 'flex', alignItems: 'flex-end', gap: '10px', height: '160px', opacity: 0.35 }
+  form: { width: '360px', display: 'grid', gap: '18px' }
 })
 
 export function Login({ info, onLogin }: { info: AppInfo | null; onLogin: (s: SessionInfo) => void }) {
@@ -32,8 +47,7 @@ export function Login({ info, onLogin }: { info: AppInfo | null; onLogin: (s: Se
     setBusy(true)
     setErr('')
     try {
-      const sess = await api('auth.login', { username, password })
-      onLogin(sess)
+      onLogin(await api('auth.login', { username, password }))
     } catch (e) {
       setErr((e as Error).message)
     } finally {
@@ -45,23 +59,26 @@ export function Login({ info, onLogin }: { info: AppInfo | null; onLogin: (s: Se
       <TitleBar />
       <div className={s.body}>
         <div className={s.hero}>
+          <div className={s.watermark}><PetraMark size={520} light /></div>
           <div>
-            <div style={{ fontSize: 14, letterSpacing: 2, opacity: 0.85, textTransform: 'uppercase' }}>{APP_CONFIG.tagline}</div>
-            <div className={s.heroTitle} style={{ marginTop: 16 }}>{APP_CONFIG.name}</div>
+            <Wordmark size={26} light />
+            <div style={{ marginTop: 48 }} className={s.eyebrow}>{APP_CONFIG.tagline}</div>
+            <div className={s.heroTitle}>{lang === 'bn' ? 'আপনার প্রকল্প, বিক্রয় ও হিসাব — এক জায়গায়' : 'Every project, sale and taka — in one place.'}</div>
             <div className={s.heroSub}>{t('setup.welcome')}</div>
+            <div className={s.rule} />
+            <div className={s.pills}>
+              <span className={s.pill}><CloudOff16Regular /> {lang === 'bn' ? 'অফলাইনে কাজ করে' : 'Works offline'}</span>
+              <span className={s.pill}><Translate16Regular /> বাংলা · English</span>
+              <span className={s.pill}><ShieldCheckmark16Regular /> {lang === 'bn' ? 'অডিট ট্রেইল ও ব্যাকআপ' : 'Audit trail & backups'}</span>
+            </div>
           </div>
-          <div className={s.skyline} aria-hidden>
-            {[90, 140, 110, 160, 70, 120, 150, 95, 130, 80].map((h, i) => (
-              <div key={i} style={{ width: 34, height: h, background: 'white', borderRadius: '3px 3px 0 0' }} />
-            ))}
-          </div>
-          <Caption1 style={{ opacity: 0.85 }}>{t('login.offline')}</Caption1>
+          <DevelopedBy light size={11} />
         </div>
         <div className={s.formWrap}>
           <form className={s.form} onSubmit={(e) => (e.preventDefault(), submit())}>
             <div>
-              <Title2>{t('login.welcome')}</Title2>
-              <Text block style={{ color: tokens.colorNeutralForeground3, marginTop: 4 }}>{t('login.title')}</Text>
+              <Title2 style={{ fontWeight: 700 }}>{t('login.welcome')}</Title2>
+              <Text block style={{ color: tokens.colorNeutralForeground3, marginTop: 6 }}>{lang === 'bn' ? 'চালিয়ে যেতে সাইন ইন করুন' : 'Sign in to continue'}</Text>
             </div>
             {err && (
               <MessageBar intent="error">
@@ -77,12 +94,12 @@ export function Login({ info, onLogin }: { info: AppInfo | null; onLogin: (s: Se
             <Button appearance="primary" size="large" type="submit" disabled={busy || !username || !password}>
               {busy ? t('common.loading') : t('login.submit')}
             </Button>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: `1px solid ${tokens.colorNeutralStroke3}`, paddingTop: 14 }}>
               <Dropdown aria-label={t('shell.language')} value={lang === 'bn' ? 'বাংলা' : 'English'} selectedOptions={[lang]} onOptionSelect={(_, d) => setLang(d.optionValue as 'en' | 'bn')} style={{ minWidth: 130 }} expandIcon={<Globe20Regular />}>
                 <Option value="en">English</Option>
                 <Option value="bn">বাংলা</Option>
               </Dropdown>
-              <Caption1 style={{ color: tokens.colorNeutralForeground3 }}>v{info?.version} · {info?.dbEngine}</Caption1>
+              <Caption1 style={{ color: tokens.colorNeutralForeground3 }}>v{info?.version} · {info?.dbEngine?.toUpperCase()}</Caption1>
             </div>
           </form>
         </div>

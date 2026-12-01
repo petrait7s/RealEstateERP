@@ -6,13 +6,17 @@ export const APP_CONFIG = {
   name: 'EstateOS',
   nameBn: 'এস্টেটওএস',
   tagline: 'Real Estate ERP for Bangladesh',
-  vendor: 'EstateOS',
+  /** Software developer / publisher shown on login, about and installer. */
+  vendor: 'PETRA',
+  vendorFull: 'PETRA',
   supportEmail: 'support@example.com',
   website: 'https://example.com',
   /** Auto-update feed (electron-updater "generic" provider). Overridable in Settings → Updates. */
   updateUrl: 'https://example.com/updates/estateos',
   /** Default accent (Fluent brand ramp seed). */
-  defaultAccent: 'teal',
+  defaultAccent: 'petra',
+  /** Brand palette. */
+  brand: { teal: '#075B62', gold: '#C6A15B', charcoal: '#252525', navy: '#0E1E36' },
   /** Days the app runs without a license key (trial). */
   trialDays: 30,
   /** Days after license expiry before features lock. */

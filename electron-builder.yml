@@ -3,7 +3,7 @@
 appId: com.estateos.app
 productName: EstateOS
 executableName: EstateOS
-copyright: Copyright © 2026 EstateOS
+copyright: Copyright © 2026 PETRA
 directories:
   output: dist
   buildResources: build
@@ -49,7 +49,7 @@ portable:
 linux:
   icon: build/icon.png
   category: Office
-  maintainer: EstateOS <support@example.com>
+  maintainer: PETRA <support@example.com>
   synopsis: Real estate ERP for Bangladesh
   target:
     - target: AppImage

@@ -3,7 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware'
 import type { SessionInfo } from '@shared/ipc'
 
 export type ThemeMode = 'light' | 'dark' | 'contrast' | 'system'
-export type Accent = 'teal' | 'blue' | 'purple' | 'green' | 'orange' | 'red'
+export type Accent = 'petra' | 'teal' | 'blue' | 'purple' | 'green' | 'orange' | 'red'
 export type Density = 'comfortable' | 'compact'
 
 export interface Tab {
@@ -31,6 +31,7 @@ interface UiState {
   shortcutsOpen: boolean
   notificationsOpen: boolean
   unread: number
+  recent: { entity: string; recordId: string; title: string }[]
   setTheme(t: ThemeMode): void
   setAccent(a: Accent): void
   setDensity(d: Density): void
@@ -69,7 +70,7 @@ export const useUi = create<UiState>()(
   persist(
     (set, get) => ({
       theme: 'light',
-      accent: 'teal',
+      accent: 'petra',
       density: 'comfortable',
       lang: 'en',
       navCollapsed: false,
@@ -80,6 +81,7 @@ export const useUi = create<UiState>()(
       shortcutsOpen: false,
       notificationsOpen: false,
       unread: 0,
+      recent: [],
       setTheme: (theme) => set({ theme }),
       setAccent: (accent) => set({ accent }),
       setDensity: (density) => set({ density }),
@@ -89,6 +91,7 @@ export const useUi = create<UiState>()(
       openTab: (t) => {
         const id = t.id ?? tabId(t)
         const tabs = get().tabs
+        if (t.kind === 'record' && t.recordId && t.entity) set({ recent: [{ entity: t.entity, recordId: t.recordId, title: t.title }, ...get().recent.filter((r) => r.recordId !== t.recordId)].slice(0, 8) })
         if (!tabs.some((x) => x.id === id)) set({ tabs: [...tabs, { ...t, id }] })
         else if (t.params) set({ tabs: tabs.map((x) => (x.id === id ? { ...x, params: t.params, title: t.title } : x)) })
         set({ activeTab: id })
@@ -117,8 +120,10 @@ export const useUi = create<UiState>()(
     }),
     {
       name: 'estateos-ui',
+      version: 2,
+      migrate: (st: any) => ({ ...st, accent: 'petra' }),
       storage: safeStorage,
-      partialize: (s) => ({ theme: s.theme, accent: s.accent, density: s.density, lang: s.lang, navCollapsed: s.navCollapsed, tabs: s.tabs.filter((t) => !(t.kind === 'record' && t.recordId === undefined)).map((t) => ({ ...t, dirty: false })), activeTab: s.activeTab })
+      partialize: (s) => ({ recent: s.recent, theme: s.theme, accent: s.accent, density: s.density, lang: s.lang, navCollapsed: s.navCollapsed, tabs: s.tabs.filter((t) => !(t.kind === 'record' && t.recordId === undefined)).map((t) => ({ ...t, dirty: false })), activeTab: s.activeTab })
     }
   )
 )

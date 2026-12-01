@@ -59,7 +59,7 @@ export const SCHEMAS: Record<ApiMethod, z.ZodTypeAny> = {
   'roles.save': z.object({ data: row }),
   'settings.get': z.object({ keys: z.array(z.string().max(100)).max(200) }),
   'settings.set': z.object({ values: row }),
-  'dashboard.get': z.object({ kind: z.enum(['owner', 'sales', 'accounts', 'site', 'store']), projectId: id.optional() }),
+  'dashboard.get': z.object({ kind: z.enum(['owner', 'sales', 'accounts', 'site', 'store']), projectId: id.optional(), lang: z.enum(['en', 'bn']).optional() }),
   'units.stack': z.object({ projectId: id, buildingId: id.optional() }),
   'sales.preview': z.object({ data: row }),
   'sales.quickBook': z.object({ booking: row, customer: row.optional(), activate: z.boolean() }),

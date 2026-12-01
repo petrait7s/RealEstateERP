@@ -3,16 +3,16 @@ import { Button, Field, Input, makeStyles, tokens, Title2, Text, MessageBar, Mes
 import { CheckmarkCircle20Filled, Circle20Regular, Database20Regular } from '@fluentui/react-icons'
 import { useTranslation } from 'react-i18next'
 import type { AppInfo } from '@shared/ipc'
-import { APP_CONFIG } from '@shared/app-config'
 import { isValidBdMobile, isValidEmail } from '@shared/bd'
 import { api } from '../lib/api'
 import { useUi, type ThemeMode } from '../store/ui'
 import { TitleBar } from '../shell/TitleBar'
+import { Wordmark, DevelopedBy } from '../components/brand'
 
 const useStyles = makeStyles({
   root: { height: '100%', display: 'flex', flexDirection: 'column' },
   body: { flex: 1, display: 'grid', gridTemplateColumns: '280px 1fr', minHeight: 0 },
-  steps: { background: tokens.colorNeutralBackground3, padding: '32px 24px', display: 'grid', alignContent: 'start', gap: '14px', borderRight: `1px solid ${tokens.colorNeutralStroke2}` },
+  steps: { background: tokens.colorNeutralBackground3, padding: '32px 24px', display: 'grid', alignContent: 'start', gap: '14px', borderRight: `1px solid ${tokens.colorNeutralStroke2}`, boxShadow: 'inset -3px 0 0 var(--eos-gold-soft)' },
   step: { display: 'flex', alignItems: 'center', gap: '10px', fontSize: '14px' },
   main: { padding: '40px 56px', overflow: 'auto' },
   card: { maxWidth: '640px', display: 'grid', gap: '16px' },
@@ -60,13 +60,14 @@ export function Setup({ info, onDone }: { info: AppInfo; onDone: () => void }) {
       <TitleBar />
       <div className={s.body}>
         <div className={s.steps}>
-          <Title2 style={{ marginBottom: 12 }}>{APP_CONFIG.name}</Title2>
+          <div style={{ marginBottom: 20 }}><Wordmark size={24} /></div>
           {steps.map((x, i) => (
             <div key={x} className={s.step} style={{ fontWeight: i === step ? 600 : 400, color: i <= step ? tokens.colorNeutralForeground1 : tokens.colorNeutralForeground3 }}>
               {i < step ? <CheckmarkCircle20Filled color={tokens.colorBrandForeground1} /> : <Circle20Regular />}
               {x}
             </div>
           ))}
+          <div style={{ marginTop: 40 }}><DevelopedBy /></div>
         </div>
         <div className={s.main}>
           <div className={`${s.card} fade-in`} key={step}>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Button, Menu, MenuTrigger, MenuPopover, MenuList, MenuItem, MenuDivider, TabList, Tab as FTab, Text, tokens, MessageBar, MessageBarBody, MessageBarActions, Spinner, Tooltip, Caption1, Input } from '@fluentui/react-components'
+import { Button, Menu, MenuTrigger, MenuPopover, MenuList, MenuItem, MenuDivider, TabList, Tab as FTab, Text, tokens, MessageBar, MessageBarBody, MessageBarActions, Spinner, Tooltip, Caption1, Input, ProgressBar } from '@fluentui/react-components'
 import { Save20Regular, Add20Regular, Delete20Regular, Print20Regular, ArrowClockwise20Regular, ChevronDown16Regular, Dismiss20Regular, Add16Regular, Delete16Regular, Calculator20Regular, Copy20Regular } from '@fluentui/react-icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -308,6 +308,7 @@ export default function EntityForm({ tab, active }: { tab: Tab; active: boolean 
         </div>
       )}
       <PageBody style={{ background: tokens.colorNeutralBackground2 }}>
+        {view === 'details' && id && <SummaryStrip entity={entity} data={data} lines={lines} />}
         {draftRestored && (
           <MessageBar intent="info" style={{ marginBottom: 12 }}>
             <MessageBarBody>{t('common.draftRestored')}</MessageBarBody>
@@ -497,6 +498,60 @@ export function LinesEditor({ parent: _parent, field, rows, labels, record, disa
       )}
       {rows.length === 0 && disabled && <Caption1>No lines.</Caption1>}
       <Input style={{ display: 'none' }} />
+    </div>
+  )
+}
+
+const SUMMARY: Record<string, { total: string; paid: string; due?: string; labels: [[string, string], [string, string], [string, string]] }> = {
+  bookings: { total: 'net_price', paid: 'paid_total', due: 'due_total', labels: [['Net price', 'নিট মূল্য'], ['Received', 'প্রাপ্ত'], ['Balance', 'বাকি']] },
+  purchase_bills: { total: 'payable', paid: 'paid_amount', labels: [['Net payable', 'নিট প্রদেয়'], ['Paid', 'পরিশোধিত'], ['Outstanding', 'বকেয়া']] },
+  ra_bills: { total: 'net_payable', paid: 'paid_amount', labels: [['Net payable', 'নিট প্রদেয়'], ['Paid', 'পরিশোধিত'], ['Outstanding', 'বকেয়া']] },
+  work_orders: { total: 'contract_value', paid: 'billed_total', labels: [['Contract value', 'চুক্তি মূল্য'], ['Billed', 'বিলকৃত'], ['Remaining', 'অবশিষ্ট']] },
+  landowner_agreements: { total: 'cash_amount', paid: 'paid_total', labels: [['Cash share', 'নগদ অংশ'], ['Paid', 'পরিশোধিত'], ['Remaining', 'অবশিষ্ট']] },
+  loans: { total: 'sanction_amount', paid: 'outstanding', labels: [['Sanctioned', 'অনুমোদিত'], ['Outstanding', 'বকেয়া'], ['Undrawn', 'অব্যবহৃত']] }
+}
+
+/** At-a-glance financial position of a document with a progress bar (and next due date for bookings). */
+function SummaryStrip({ entity, data, lines }: { entity: string; data: Row; lines: Record<string, Row[]> }) {
+  const fmt = useFmt()
+  const ui = useUi()
+  const cfg = SUMMARY[entity]
+  if (!cfg) return null
+  const total = Number(data[cfg.total] || 0)
+  if (!total) return null
+  const paid = Number(data[cfg.paid] || 0)
+  const due = cfg.due ? Number(data[cfg.due] || 0) : total - paid
+  const pct = Math.max(0, Math.min(1, paid / total))
+  const today = new Date().toISOString().slice(0, 10)
+  const inst = lines.installments ?? []
+  const open = inst.filter((l) => Number(l.amount) - Number(l.paid || 0) - Number(l.waived || 0) > 0 && l.status !== 'pending_milestone' && l.due_date)
+  const overdue = open.filter((l) => l.due_date < today).reduce((s, l) => s + Number(l.amount) - Number(l.paid || 0) - Number(l.waived || 0), 0)
+  const next = open.filter((l) => l.due_date >= today).sort((a, b) => a.due_date.localeCompare(b.due_date))[0]
+  const cell = (label: [string, string], value: string, color?: string) => (
+    <div style={{ minWidth: 140 }}>
+      <Caption1 style={{ color: tokens.colorNeutralForeground3, textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: 10.5 }}>{lbl(label, ui.lang)}</Caption1>
+      <div className="money" style={{ textAlign: 'left', fontSize: 18, fontWeight: 700, color }}>{value}</div>
+    </div>
+  )
+  return (
+    <div style={{ display: 'flex', gap: 28, alignItems: 'center', flexWrap: 'wrap', padding: '14px 18px', marginBottom: 12, borderRadius: 12, background: tokens.colorNeutralBackground1, border: `1px solid ${tokens.colorNeutralStroke2}`, borderLeft: '4px solid var(--eos-gold)' }}>
+      {cell(cfg.labels[0], fmt.money(total))}
+      {cell(cfg.labels[1], fmt.money(paid), tokens.colorBrandForeground1)}
+      {cell(cfg.labels[2], fmt.money(due), due > 0 ? '#8a6d36' : tokens.colorPaletteGreenForeground1)}
+      {entity === 'bookings' && overdue > 0 && cell(['Overdue', 'মেয়াদোত্তীর্ণ'], fmt.money(overdue), tokens.colorPaletteRedForeground1)}
+      {entity === 'bookings' && next && (
+        <div style={{ minWidth: 160 }}>
+          <Caption1 style={{ color: tokens.colorNeutralForeground3, textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: 10.5 }}>{ui.lang === 'bn' ? 'পরবর্তী কিস্তি' : 'Next due'}</Caption1>
+          <div style={{ fontWeight: 600 }}>{fmt.date(next.due_date)} · {fmt.money(Number(next.amount) - Number(next.paid || 0))}</div>
+        </div>
+      )}
+      <div style={{ flex: 1, minWidth: 180 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <Caption1 style={{ color: tokens.colorNeutralForeground3 }}>{ui.lang === 'bn' ? 'অগ্রগতি' : 'Progress'}</Caption1>
+          <Caption1 style={{ fontWeight: 700 }}>{fmt.pct(pct * 100)}</Caption1>
+        </div>
+        <ProgressBar value={pct} thickness="large" color={pct >= 1 ? 'success' : 'brand'} />
+      </div>
     </div>
   )
 }

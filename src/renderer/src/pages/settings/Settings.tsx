@@ -14,6 +14,7 @@ import { useFmt } from '../../lib/format'
 import { Page, PageHeader, Card, useConfirm, Skeleton } from '../../components/ui'
 import { DataGrid } from '../../components/DataGrid'
 import { ImageInput } from '../../components/fields'
+import { DevelopedBy } from '../../components/brand'
 
 const SECTIONS = ['company', 'general', 'appearance', 'users', 'numbering', 'approvals', 'tax', 'print', 'database', 'backup', 'license', 'updates', 'demo', 'about'] as const
 type Section = (typeof SECTIONS)[number]
@@ -130,8 +131,8 @@ function GeneralSection() {
 function AppearanceSection() {
   const { t } = useTranslation()
   const ui = useUi()
-  const accents: Accent[] = ['teal', 'blue', 'purple', 'green', 'orange', 'red']
-  const colors: Record<Accent, string> = { teal: '#0f6c6c', blue: '#0f5fbf', purple: '#6b3fa0', green: '#2f7d32', orange: '#c35a0a', red: '#b3261e' }
+  const accents: Accent[] = ['petra', 'teal', 'blue', 'purple', 'green', 'orange', 'red']
+  const colors: Record<Accent, string> = { petra: '#075B62', teal: '#0f6c6c', blue: '#0f5fbf', purple: '#6b3fa0', green: '#2f7d32', orange: '#c35a0a', red: '#b3261e' }
   return (
     <Card title={t('set.appearance')}>
       <div style={{ display: 'grid', gap: 16 }}>
@@ -444,6 +445,7 @@ function AboutSection() {
             <Button icon={<Copy20Regular />} onClick={async () => { await navigator.clipboard.writeText(await api('app.diagnostics')); toast('Diagnostics copied') }}>Copy diagnostics</Button>
             <Button icon={<Folder20Regular />} onClick={() => api('app.openLogs')}>Open log folder</Button>
           </div>
+          <div style={{ marginTop: 12 }}><DevelopedBy size={12} /></div>
           <Caption1 style={{ marginTop: 8 }}>Support: <Link href={`mailto:${APP_CONFIG.supportEmail}`}>{APP_CONFIG.supportEmail}</Link> · Bangladesh geo data © nuhil/bangladesh-geocode (MIT)</Caption1>
         </div>
       )}

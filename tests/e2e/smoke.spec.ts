@@ -91,3 +91,25 @@ test('settings database and language switch', async () => {
   await shot('10-settings-db')
   await expect(page.getByText('Current database').first()).toBeVisible()
 })
+
+test('brand screens: dark theme, Bangla, login', async () => {
+  await page.evaluate(() => {
+    const raw = JSON.parse(localStorage.getItem('estateos-ui') || '{}')
+    raw.state = { ...raw.state, theme: 'dark', lang: 'bn' }
+    localStorage.setItem('estateos-ui', JSON.stringify(raw))
+  })
+  await page.reload()
+  await page.getByRole('link', { name: 'ড্যাশবোর্ড' }).first().click()
+  await page.waitForTimeout(2500)
+  await shot('11-dark-bn')
+  await page.evaluate(() => {
+    const raw = JSON.parse(localStorage.getItem('estateos-ui') || '{}')
+    raw.state = { ...raw.state, theme: 'light', lang: 'en' }
+    localStorage.setItem('estateos-ui', JSON.stringify(raw))
+  })
+  await page.evaluate("window.api.call('auth.logout')")
+  await page.reload()
+  await page.getByText('Welcome back').waitFor()
+  await page.waitForTimeout(600)
+  await shot('12-login')
+})

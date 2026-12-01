@@ -159,6 +159,8 @@ export interface DashboardData {
   charts: { id: string; title: [string, string]; type: 'bar' | 'line' | 'pie' | 'area'; data: Row[]; x: string; series: { key: string; label: [string, string] }[]; format?: 'money' | 'int' | 'percent'; drill?: { kind: 'report' | 'entity'; target: string } }[]
   lists: { id: string; title: [string, string]; rows: Row[]; columns: ReportColumn[]; drill?: { entity: string; idField: string } }[]
   alerts: { level: 'info' | 'warn' | 'bad'; text: string; entity?: string; id?: string }[]
+  /** Today's work queue for the signed-in user. */
+  agenda?: { id: string; label: [string, string]; count: number; amount?: number; tone?: 'good' | 'warn' | 'bad' | 'neutral'; drill?: { kind: 'report' | 'entity' | 'page'; target: string; params?: Row } }[]
 }
 
 export interface StackCell {
@@ -281,7 +283,7 @@ export interface Api {
   'roles.save': [{ data: Row }, { id: string }]
   'settings.get': [{ keys: string[] }, Row]
   'settings.set': [{ values: Row }, boolean]
-  'dashboard.get': [{ kind: 'owner' | 'sales' | 'accounts' | 'site' | 'store'; projectId?: string }, DashboardData]
+  'dashboard.get': [{ kind: 'owner' | 'sales' | 'accounts' | 'site' | 'store'; projectId?: string; lang?: 'en' | 'bn' }, DashboardData]
   'units.stack': [{ projectId: string; buildingId?: string }, StackData]
   'sales.preview': [{ data: Row }, SchedulePreviewLine[]]
   'sales.quickBook': [{ booking: Row; customer?: Row; activate: boolean }, { bookingId: string }]

@@ -3,10 +3,10 @@ import { makeStyles, tokens, Text } from '@fluentui/react-components'
 import { Subtract16Regular, Square16Regular, SquareMultiple16Regular, Dismiss16Regular } from '@fluentui/react-icons'
 import { APP_CONFIG } from '@shared/app-config'
 import { onEvent } from '../lib/api'
+import { appIcon } from '../components/brand'
 
 const useStyles = makeStyles({
   bar: { height: '36px', display: 'flex', alignItems: 'center', gap: '8px', paddingLeft: '12px', background: tokens.colorNeutralBackground3, borderBottom: `1px solid ${tokens.colorNeutralStroke3}`, flexShrink: 0 },
-  logo: { width: '18px', height: '18px', borderRadius: '5px', background: `linear-gradient(135deg, ${tokens.colorBrandBackground}, ${tokens.colorBrandBackgroundPressed})`, display: 'grid', placeItems: 'center', color: 'white', fontSize: '11px', fontWeight: 700 },
   title: { fontSize: '12px', color: tokens.colorNeutralForeground2, whiteSpace: 'nowrap' },
   center: { flex: 1, display: 'flex', justifyContent: 'center', minWidth: 0 },
   btns: { display: 'flex', height: '100%' },
@@ -24,8 +24,8 @@ export function TitleBar({ children, right }: { children?: ReactNode; right?: Re
   const mac = window.api.platform === 'darwin'
   return (
     <div className={`${s.bar} drag`} onDoubleClick={() => window.api.window('maximize')} style={mac ? { paddingLeft: 80 } : undefined}>
-      <div className={s.logo}>E</div>
-      <Text className={s.title}>{APP_CONFIG.name}</Text>
+      <img src={appIcon} alt="" style={{ width: 18, height: 18, borderRadius: 4 }} draggable={false} />
+      <Text className={s.title} style={{ fontWeight: 600 }}>{APP_CONFIG.name}</Text>
       <div className={s.center}>{children}</div>
       {right}
       {!mac && (

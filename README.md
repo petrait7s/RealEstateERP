@@ -61,6 +61,9 @@ npm run dev          # start the app with hot reload
 2. `electron-builder.yml` → `appId`, `productName`, `executableName`, `copyright`, `publish.url`; `package.json` → `name`, `productName`, `author`.
 3. Replace `build/icon.png` (1024×1024) and `build/icon.ico` (256×256). Edit `build/license.txt` (installer EULA).
 4. The company name/logo/letterhead on printouts are set inside the app: Settings → Company profile.
+5. Brand palette (`APP_CONFIG.brand`: teal `#075B62`, gold `#C6A15B`, charcoal `#252525`), developer name (`vendor`) and
+   logo files in `src/renderer/src/assets/` (PETRA mark). Fonts: Montserrat (Latin) + Tiro Bangla (Bangla), bundled offline
+   and embedded in prints (`resources/fonts`). Design rules: see `UX-AUDIT.md`.
 
 ## 5. Licensing
 
